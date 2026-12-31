@@ -189,7 +189,7 @@
       var img = criar('img');
       img.src = item.capa;
       img.alt = item.titulo;
-      img.loading = 'lazy';
+      img.setAttribute('referrerpolicy', 'no-referrer');
       img.onerror = function () {
         this.parentNode.innerHTML = '';
         var span = criar('span', (item.titulo || 'V').charAt(0).toUpperCase(), 'vazia');
@@ -292,6 +292,10 @@
     atual = item;
     el('aviso').textContent = '';
     el('osd-titulo').textContent = item.titulo || 'Vídeo';
+    if (el('osd-titulo-topo')) el('osd-titulo-topo').textContent = item.titulo || 'Vídeo';
+    if (window.history && history.pushState) {
+      try { history.pushState({ minhaTvPlayer: true }, ''); } catch (e) {}
+    }
     legendaAtiva = true;
 
     while (video.firstChild) video.removeChild(video.firstChild);
@@ -328,6 +332,46 @@
     mostrarOsd();
   }
 
+  var fechandoPorPopstate = false;
+
+  function emTelaCheia() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+  }
+
+  function atualizarBotoesTelaCheia() {
+    var txt = emTelaCheia() ? 'Sair da tela cheia' : 'Tela cheia';
+    var ids = ['btn-tela-cheia-app', 'btn-tela-cheia-topo', 'btn-tela-cheia'];
+    for (var i = 0; i < ids.length; i++) {
+      var b = el(ids[i]);
+      if (b) b.textContent = txt;
+    }
+  }
+
+  function alternarTelaCheia(alvo) {
+    if (emTelaCheia()) {
+      if (document.exitFullscreen) document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      else if (document.msExitFullscreen) document.msExitFullscreen();
+    } else {
+      var elem = alvo || document.documentElement;
+      if (elem.requestFullscreen) elem.requestFullscreen();
+      else if (elem.webkitRequestFullscreen) elem.webkitRequestFullscreen();
+      else if (elem.msRequestFullscreen) elem.msRequestFullscreen();
+      else if (video && video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+    }
+    setTimeout(atualizarBotoesTelaCheia, 120);
+  }
+
+  document.addEventListener('fullscreenchange', atualizarBotoesTelaCheia);
+  document.addEventListener('webkitfullscreenchange', atualizarBotoesTelaCheia);
+  window.addEventListener('popstate', function () {
+    if (tela.style.display === 'block') {
+      fechandoPorPopstate = true;
+      fechar();
+      fechandoPorPopstate = false;
+    }
+  });
+
   function fechar() {
     if (timerSalvar) { clearInterval(timerSalvar); timerSalvar = null; }
     if (timerOsd) { clearTimeout(timerOsd); timerOsd = null; }
@@ -350,6 +394,9 @@
       }
     }
     if (!alvo) alvo = document.querySelector('.capa') || el('busca');
+    if (!fechandoPorPopstate && window.history && history.state && history.state.minhaTvPlayer) {
+      try { history.back(); } catch (e) {}
+    }
     if (alvo) alvo.focus();
   }
 
@@ -398,6 +445,10 @@
     mostrarOsd();
   };
   el('btn-fechar').onclick = fechar;
+  if (el('btn-fechar-topo')) el('btn-fechar-topo').onclick = fechar;
+  if (el('btn-tela-cheia')) el('btn-tela-cheia').onclick = function () { alternarTelaCheia(tela); mostrarOsd(); };
+  if (el('btn-tela-cheia-topo')) el('btn-tela-cheia-topo').onclick = function () { alternarTelaCheia(tela); mostrarOsd(); };
+  if (el('btn-tela-cheia-app')) el('btn-tela-cheia-app').onclick = function () { alternarTelaCheia(document.documentElement); };
   el('osd-barra').onclick = function (e) {
     if (!isFinite(video.duration) || video.duration <= 0) return;
     var rect = this.getBoundingClientRect();
