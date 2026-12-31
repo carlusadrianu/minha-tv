@@ -81,6 +81,78 @@
   var timerSalvar = null;
   var legendaAtiva = true;
 
+  var serieAberta = null;
+  var timerProximo = null;
+
+  function nomeSerie(item) {
+    if (item.serie) return item.serie;
+    var m = /^Série:\s*(.+)$/.exec(item.categoria || '');
+    return m ? m[1] : '';
+  }
+
+  function episodios(nome) {
+    return fixos.concat(salvos).filter(function (i) { return nomeSerie(i) === nome; });
+  }
+
+  function detalhar(item) {
+    el('detalhe-titulo').textContent = item.titulo || '';
+    var prog = item.url ? obterRegistroProgresso(item.url) : null;
+    el('detalhe-texto').textContent = (prog && prog.tempo ? 'Continuar de ' + formatarTempo(prog.tempo) + '. ' : '') + (item.sinopse || '');
+  }
+
+  function cartaoSerie(nome) {
+    var total = episodios(nome).length;
+    var dados = { titulo: nome, sinopse: total + ' episódios. Pressione OK para ver a lista.' };
+    var wrap = criarCartao({ titulo: nome, url: 'serie:' + nome, capa: episodios(nome)[0].capa }, false);
+    var b = wrap.firstChild;
+    b.onfocus = function () { detalhar(dados); };
+    b.onclick = function () {
+      serieAberta = nome;
+      el('busca').value = '';
+      desenhar();
+      var p = el('catalogo').querySelector('.capa');
+      if (p) p.focus();
+    };
+    return wrap;
+  }
+
+  function fecharSerie() {
+    var nome = serieAberta;
+    serieAberta = null;
+    desenhar();
+    var alvo = document.querySelector('[data-url="serie:' + nome + '"]');
+    if (alvo) alvo.focus();
+  }
+
+  function cancelarProximo() {
+    if (timerProximo) { clearInterval(timerProximo); timerProximo = null; }
+    el('proximo').style.display = 'none';
+  }
+
+  function aoTerminar() {
+    var nome = atual ? nomeSerie(atual) : '';
+    var lista = nome ? episodios(nome) : [];
+    var prox = null;
+    for (var i = 0; i < lista.length - 1; i++) {
+      if (lista[i].url === atual.url) prox = lista[i + 1];
+    }
+    if (!prox) { fechar(); return; }
+    delete posicoes[atual.url];
+    gravar('posicoes', posicoes);
+    var resta = 10;
+    function texto() { el('proximo-texto').textContent = 'A seguir em ' + resta + ' s: ' + prox.titulo; }
+    function ir() { cancelarProximo(); ultimaUrlFocada = prox.url; tocar(prox, true); }
+    texto();
+    el('proximo').style.display = 'block';
+    el('proximo-sim').onclick = ir;
+    el('proximo-nao').onclick = fechar;
+    el('proximo-sim').focus();
+    timerProximo = setInterval(function () {
+      resta -= 1;
+      if (resta <= 0) ir(); else texto();
+    }, 1000);
+  }
+
   function ehFixo(item) {
     for (var i = 0; i < fixos.length; i++) {
       if (fixos[i].url === item.url && fixos[i].titulo === item.titulo) return true;
@@ -212,14 +284,10 @@
 
     var info = criar('div', '', 'capa-info');
     info.appendChild(criar('strong', item.titulo));
-    if (item.sinopse) info.appendChild(criar('small', item.sinopse));
-    if (prog && prog.tempo > 0) {
-      var label = 'Continuar de ' + formatarTempo(prog.tempo);
-      info.appendChild(criar('span', label, 'capa-meta'));
-    }
 
     b.appendChild(midia);
     b.appendChild(info);
+    b.onfocus = function () { detalhar(item); };
     b.onclick = function () {
       ultimaUrlFocada = item.url;
       tocar(item);
@@ -263,6 +331,16 @@
     });
 
     el('catalogo').innerHTML = '';
+    detalhar({});
+
+    if (serieAberta) {
+      var voltar = criar('button', '← Voltar ao catálogo', 'btn-topo');
+      voltar.type = 'button';
+      voltar.onclick = fecharSerie;
+      el('catalogo').appendChild(voltar);
+      secao(serieAberta, itens.filter(function (i) { return nomeSerie(i) === serieAberta; }));
+      return;
+    }
 
     var emAndamento = itens.filter(function (i) {
       return !!obterRegistroProgresso(i.url);
@@ -272,6 +350,7 @@
     var grupos = {};
     for (var idx = 0; idx < itens.length; idx++) {
       var item = itens[idx];
+      if (nomeSerie(item)) continue;
       var cat = item.categoria || 'Vídeos';
       if (!grupos[cat]) grupos[cat] = [];
       grupos[cat].push(item);
@@ -281,6 +360,18 @@
       secao(nomes[j], grupos[nomes[j]]);
     }
 
+    var series = [];
+    itens.forEach(function (i) {
+      var n = nomeSerie(i);
+      if (n && series.indexOf(n) < 0) series.push(n);
+    });
+    if (series.length) {
+      var fila = criar('div', '', 'fileira');
+      series.forEach(function (n) { fila.appendChild(cartaoSerie(n)); });
+      el('catalogo').appendChild(criar('h2', 'Séries'));
+      el('catalogo').appendChild(fila);
+    }
+
     if (!itens.length) {
       var msg = termo ? 'Nada encontrado para "' + termo + '".' : 'Nenhum vídeo ainda. Adicione o primeiro abaixo.';
       el('catalogo').appendChild(criar('p', msg, ''));
@@ -288,12 +379,13 @@
     }
   }
 
-  function tocar(item) {
+  function tocar(item, semHistorico) {
+    cancelarProximo();
     atual = item;
     el('aviso').textContent = '';
     el('osd-titulo').textContent = item.titulo || 'Vídeo';
     if (el('osd-titulo-topo')) el('osd-titulo-topo').textContent = item.titulo || 'Vídeo';
-    if (window.history && history.pushState) {
+    if (!semHistorico && window.history && history.pushState) {
       try { history.pushState({ minhaTvPlayer: true }, ''); } catch (e) {}
     }
     legendaAtiva = true;
@@ -373,6 +465,7 @@
   });
 
   function fechar() {
+    cancelarProximo();
     if (timerSalvar) { clearInterval(timerSalvar); timerSalvar = null; }
     if (timerOsd) { clearTimeout(timerOsd); timerOsd = null; }
     salvarPosicaoAtual();
@@ -420,7 +513,7 @@
     mostrarOsd();
   });
   video.addEventListener('timeupdate', atualizarOsd);
-  video.addEventListener('ended', fechar);
+  video.addEventListener('ended', aoTerminar);
   video.addEventListener('error', function () {
     if (!video.getAttribute('src')) return;
     fechar();
@@ -502,6 +595,11 @@
 
   function moverFocoEspacial(direcao, escopo) {
     var atualEl = document.activeElement;
+    if (!escopo && (direcao === 'left' || direcao === 'right') && atualEl) {
+      var n = atualEl.parentNode;
+      while (n && n !== document.body && n.className !== 'fileira') n = n.parentNode;
+      if (n && n.className === 'fileira') escopo = n;
+    }
     var todos = obterFocaveis(escopo);
     if (!todos.length) return;
     if (!atualEl || todos.indexOf(atualEl) === -1) {
@@ -554,9 +652,20 @@
 
     // Teclas de mídia do controle remoto LG webOS:
     // 461=Back, 27=Esc, 415=Play, 19=Pause, 413=Stop, 412=Rewind, 417=FastForward
+    if (noPlayer && timerProximo) {
+      if (k === 461 || k === 27 || k === 413) { e.preventDefault(); fechar(); }
+      else if (k >= 37 && k <= 40) {
+        e.preventDefault();
+        el(document.activeElement === el('proximo-sim') ? 'proximo-nao' : 'proximo-sim').focus();
+      }
+      return;
+    }
+
     if (noPlayer) {
-      mostrarOsd();
+      // Ver o estado ANTES de mostrar o OSD; oculto, as setas avançam/voltam.
       var osdVisivel = tela.className !== 'osd-oculto';
+      if (!osdVisivel && document.activeElement) document.activeElement.blur();
+      mostrarOsd();
       if (k === 461 || k === 27 || k === 413) {
         e.preventDefault();
         fechar();
@@ -611,7 +720,10 @@
     // Fora do reprodutor
     if (k === 461 || k === 27) {
       var painel = el('painel-adicionar');
-      if (painel && painel.open) {
+      if (serieAberta) {
+        e.preventDefault();
+        fecharSerie();
+      } else if (painel && painel.open) {
         e.preventDefault();
         painel.open = false;
         painel.querySelector('summary').focus();
