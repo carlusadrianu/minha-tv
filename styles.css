@@ -528,3 +528,16 @@ details#painel-adicionar[open] summary:before {
     height: 480px;
   }
 }
+
+/* Layout em fileiras, cartões menores e painel de detalhes */
+body { padding-top: 3vh; padding-bottom: 170px; }
+.topo { flex-wrap: nowrap; margin-bottom: 0; }
+.barra-busca { flex: 1; margin: 0 0 0 32px; }
+.fileira { flex-wrap: nowrap; overflow-x: auto; padding: 8px; }
+.item-wrap { flex: 0 0 210px; width: 210px; margin: 0 18px 8px 0; }
+.capa-midia { height: 280px; }
+.capa-info strong { font-size: 19px; }
+#detalhe { position: fixed; left: 0; right: 0; bottom: 0; height: 140px; overflow: hidden; padding: 18px 4.5vw; background: #182633; border-top: 4px solid #ffc857; }
+#detalhe strong { display: block; font-size: 30px; }
+#proximo { display: none; position: absolute; top: 30%; left: 15%; right: 15%; z-index: 3; padding: 28px; text-align: center; background: #182633; border-radius: 12px; }
+#proximo button { margin: 0 10px; padding: 14px 24px; background: #2b4256; color: #fff; }
