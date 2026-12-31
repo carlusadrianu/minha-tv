@@ -80,6 +80,29 @@
     return null;
   }
 
+  function extrairAno(titulo) {
+    var m = /\((\d{4})\)/.exec(titulo || '');
+    return m ? m[1] : '';
+  }
+
+  function criarPlaceholderCapa(item) {
+    var caixa = criar('div', '', 'vazia');
+    var cat = item.categoria || '';
+    var ano = extrairAno(item.titulo);
+    var letra = (item.titulo || 'V').charAt(0).toUpperCase();
+
+    var linhaLetra = criar('span', letra, 'vazia-letra');
+    caixa.appendChild(linhaLetra);
+
+    if (ano) {
+      caixa.appendChild(criar('span', ano, 'vazia-ano'));
+    }
+    if (cat) {
+      caixa.appendChild(criar('span', cat.replace(/^Série:\s*/, ''), 'vazia-cat'));
+    }
+    return caixa;
+  }
+
   var fixos = FIXOS_PADRAO.slice();
   var salvos = ler('links', []);
   var posicoes = ler('posicoes', {});
@@ -115,7 +138,7 @@
     var eps = episodios(nome);
     var total = eps.length;
     var dados = { titulo: nome, sinopse: total + ' episódios. Pressione OK para ver a lista.' };
-    var wrap = criarCartao({ titulo: nome, url: 'serie:' + nome, capa: eps[0] ? eps[0].capa : '' }, false);
+    var wrap = criarCartao({ titulo: nome, categoria: 'Série', url: 'serie:' + nome, capa: eps[0] ? eps[0].capa : '' }, false);
     var b = wrap.firstChild;
     b.onfocus = function () { detalhar(dados); };
     b.onclick = function () {
@@ -277,12 +300,11 @@
       img.setAttribute('referrerpolicy', 'no-referrer');
       img.onerror = function () {
         this.parentNode.innerHTML = '';
-        var span = criar('span', (item.titulo || 'V').charAt(0).toUpperCase(), 'vazia');
-        midia.appendChild(span);
+        midia.appendChild(criarPlaceholderCapa(item));
       };
       midia.appendChild(img);
     } else {
-      midia.appendChild(criar('span', (item.titulo || 'V').charAt(0).toUpperCase(), 'vazia'));
+      midia.appendChild(criarPlaceholderCapa(item));
     }
 
     var prog = obterRegistroProgresso(item.url);
