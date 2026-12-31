@@ -16,18 +16,11 @@
       <img src="icon.svg" alt="">
       <h1>Minha TV</h1>
     </div>
-    <div class="topo-acoes">
-      <button id="btn-tela-cheia-app" class="btn-topo" type="button">Tela cheia</button>
-      <div class="dicas-controle">
-        <b>Setas</b> navegar · <b>OK</b> tocar/pausar · <b>Voltar</b> fechar vídeo
-      </div>
-    </div>
-  </header>
-
   <div class="barra-busca">
     <input id="busca" type="search" placeholder="Buscar título..." autocomplete="off">
     <button id="limpar-busca" type="button">Limpar</button>
   </div>
+  </header>
 
   <p id="aviso" role="status" aria-live="polite"></p>
   <main id="catalogo">
@@ -47,6 +40,8 @@
     <button id="salvar" type="button">Salvar vídeo</button>
   </details>
 
+  <div id="detalhe"><strong id="detalhe-titulo"></strong><span id="detalhe-texto"></span></div>
+
   <div id="tela" role="dialog" aria-label="Reprodutor de vídeo">
     <video id="video" preload="metadata" playsinline></video>
     <div id="osd-topo">
@@ -55,6 +50,11 @@
         <button id="btn-tela-cheia-topo" type="button">Tela cheia</button>
         <button id="btn-fechar-topo" class="btn-fechar-destaque" type="button">✕ Fechar vídeo</button>
       </div>
+    </div>
+    <div id="proximo">
+      <p id="proximo-texto"></p>
+      <button id="proximo-sim" type="button">Assistir agora</button>
+      <button id="proximo-nao" type="button">Voltar ao catálogo</button>
     </div>
     <div id="status-video">Carregando vídeo...</div>
     <div id="osd">
