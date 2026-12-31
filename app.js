@@ -379,8 +379,43 @@
     }
   }
 
+  var caixaDrive = null;
+
+  function fecharDrive(porHistorico) {
+    if (!caixaDrive) return;
+    document.body.removeChild(caixaDrive);
+    caixaDrive = null;
+    if (!porHistorico && history.state && history.state.drive) history.back();
+    var alvo = document.querySelector('[data-url="' + ultimaUrlFocada + '"]') || el('busca');
+    alvo.focus();
+  }
+
+  function abrirDrive(id) {
+    caixaDrive = criar('div');
+    caixaDrive.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:#000;z-index:9999';
+    var sair = criar('button', '✕ Fechar vídeo', 'btn-fechar-destaque');
+    sair.style.cssText = 'height:70px;padding:0 24px';
+    sair.onclick = function () { fecharDrive(); };
+    var quadro = criar('iframe');
+    quadro.src = 'https://drive.google.com/file/d/' + id + '/preview';
+    quadro.setAttribute('allow', 'autoplay; fullscreen');
+    quadro.setAttribute('allowfullscreen', '');
+    quadro.style.cssText = 'display:block;border:0;width:100%;height:calc(100% - 70px)';
+    caixaDrive.appendChild(sair);
+    caixaDrive.appendChild(quadro);
+    document.body.appendChild(caixaDrive);
+    try { history.pushState({ drive: true }, ''); } catch (e) {}
+    sair.focus();
+  }
+
   function tocar(item, semHistorico) {
     cancelarProximo();
+    var drive = /drive\.google\.com\/file\/d\/([\w-]+)/.exec(item.url);
+    if (drive) {
+      if (tela.style.display === 'block') fechar();
+      abrirDrive(drive[1]);
+      return;
+    }
     atual = item;
     el('aviso').textContent = '';
     el('osd-titulo').textContent = item.titulo || 'Vídeo';
@@ -457,6 +492,7 @@
   document.addEventListener('fullscreenchange', atualizarBotoesTelaCheia);
   document.addEventListener('webkitfullscreenchange', atualizarBotoesTelaCheia);
   window.addEventListener('popstate', function () {
+    fecharDrive(true);
     if (tela.style.display === 'block') {
       fechandoPorPopstate = true;
       fechar();
@@ -649,6 +685,10 @@
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
     var noPlayer = tela.style.display === 'block';
+    if (caixaDrive) {
+      if (k === 461 || k === 27 || k === 413) { e.preventDefault(); fecharDrive(); }
+      return;
+    }
 
     // Teclas de mídia do controle remoto LG webOS:
     // 461=Back, 27=Esc, 415=Play, 19=Pause, 413=Stop, 412=Rewind, 417=FastForward
