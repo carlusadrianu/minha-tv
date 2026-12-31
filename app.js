@@ -69,6 +69,17 @@
     return n;
   }
 
+  function buscarBotaoPorUrl(url) {
+    if (!url) return null;
+    var botoes = document.querySelectorAll('.capa');
+    for (var i = 0; i < botoes.length; i++) {
+      if (botoes[i].getAttribute('data-url') === url) {
+        return botoes[i];
+      }
+    }
+    return null;
+  }
+
   var fixos = FIXOS_PADRAO.slice();
   var salvos = ler('links', []);
   var posicoes = ler('posicoes', {});
@@ -101,9 +112,10 @@
   }
 
   function cartaoSerie(nome) {
-    var total = episodios(nome).length;
+    var eps = episodios(nome);
+    var total = eps.length;
     var dados = { titulo: nome, sinopse: total + ' episódios. Pressione OK para ver a lista.' };
-    var wrap = criarCartao({ titulo: nome, url: 'serie:' + nome, capa: episodios(nome)[0].capa }, false);
+    var wrap = criarCartao({ titulo: nome, url: 'serie:' + nome, capa: eps[0] ? eps[0].capa : '' }, false);
     var b = wrap.firstChild;
     b.onfocus = function () { detalhar(dados); };
     b.onclick = function () {
@@ -120,7 +132,7 @@
     var nome = serieAberta;
     serieAberta = null;
     desenhar();
-    var alvo = document.querySelector('[data-url="serie:' + nome + '"]');
+    var alvo = buscarBotaoPorUrl('serie:' + nome);
     if (alvo) alvo.focus();
   }
 
@@ -197,6 +209,7 @@
   function mostrarOsd() {
     if (tela.style.display !== 'block') return;
     tela.className = '';
+    atualizarOsd();
     if (timerOsd) clearTimeout(timerOsd);
     if (!video.paused) {
       timerOsd = setTimeout(function () {
@@ -229,7 +242,6 @@
     } else {
       video.pause();
     }
-    atualizarOsd();
     mostrarOsd();
   }
 
@@ -238,7 +250,6 @@
     if (novo < 0) novo = 0;
     if (isFinite(video.duration) && novo > video.duration) novo = video.duration;
     video.currentTime = novo;
-    atualizarOsd();
     mostrarOsd();
   }
 
@@ -261,6 +272,8 @@
       var img = criar('img');
       img.src = item.capa;
       img.alt = item.titulo;
+      img.loading = 'lazy';
+      img.decoding = 'async';
       img.setAttribute('referrerpolicy', 'no-referrer');
       img.onerror = function () {
         this.parentNode.innerHTML = '';
@@ -305,6 +318,8 @@
         gravar('links', salvos);
         gravar('posicoes', posicoes);
         desenhar();
+        var foco = document.querySelector('.capa') || el('busca');
+        if (foco) foco.focus();
       };
       wrap.appendChild(rm);
     }
@@ -374,8 +389,9 @@
 
     if (!itens.length) {
       var msg = termo ? 'Nada encontrado para "' + termo + '".' : 'Nenhum vídeo ainda. Adicione o primeiro abaixo.';
-      el('catalogo').appendChild(criar('p', msg, ''));
-      el('catalogo').lastChild.id = 'vazio';
+      var pVazio = criar('p', msg, '');
+      pVazio.id = 'vazio';
+      el('catalogo').appendChild(pVazio);
     }
   }
 
@@ -386,7 +402,7 @@
     document.body.removeChild(caixaDrive);
     caixaDrive = null;
     if (!porHistorico && history.state && history.state.drive) history.back();
-    var alvo = document.querySelector('[data-url="' + ultimaUrlFocada + '"]') || el('busca');
+    var alvo = buscarBotaoPorUrl(ultimaUrlFocada) || el('busca');
     alvo.focus();
   }
 
@@ -467,7 +483,7 @@
 
   function atualizarBotoesTelaCheia() {
     var txt = emTelaCheia() ? 'Sair da tela cheia' : 'Tela cheia';
-    var ids = ['btn-tela-cheia-app', 'btn-tela-cheia-topo', 'btn-tela-cheia'];
+    var ids = ['btn-tela-cheia-topo', 'btn-tela-cheia'];
     for (var i = 0; i < ids.length; i++) {
       var b = el(ids[i]);
       if (b) b.textContent = txt;
@@ -512,17 +528,7 @@
     mostrarStatus('');
     desenhar();
 
-    var alvo = null;
-    if (ultimaUrlFocada) {
-      var botoes = document.querySelectorAll('.capa');
-      for (var i = 0; i < botoes.length; i++) {
-        if (botoes[i].getAttribute('data-url') === ultimaUrlFocada) {
-          alvo = botoes[i];
-          break;
-        }
-      }
-    }
-    if (!alvo) alvo = document.querySelector('.capa') || el('busca');
+    var alvo = buscarBotaoPorUrl(ultimaUrlFocada) || document.querySelector('.capa') || el('busca');
     if (!fechandoPorPopstate && window.history && history.state && history.state.minhaTvPlayer) {
       try { history.back(); } catch (e) {}
     }
@@ -541,14 +547,14 @@
   video.addEventListener('waiting', function () { mostrarStatus('Carregando...'); });
   video.addEventListener('playing', function () {
     mostrarStatus('');
-    atualizarOsd();
     mostrarOsd();
   });
   video.addEventListener('pause', function () {
-    atualizarOsd();
     mostrarOsd();
   });
-  video.addEventListener('timeupdate', atualizarOsd);
+  video.addEventListener('timeupdate', function () {
+    if (tela.className !== 'osd-oculto') atualizarOsd();
+  });
   video.addEventListener('ended', aoTerminar);
   video.addEventListener('error', function () {
     if (!video.getAttribute('src')) return;
@@ -565,7 +571,6 @@
   el('btn-reiniciar').onclick = function () {
     video.currentTime = 0;
     if (video.paused) video.play();
-    atualizarOsd();
     mostrarOsd();
   };
   el('btn-legenda').onclick = function () {
@@ -577,13 +582,11 @@
   if (el('btn-fechar-topo')) el('btn-fechar-topo').onclick = fechar;
   if (el('btn-tela-cheia')) el('btn-tela-cheia').onclick = function () { alternarTelaCheia(tela); mostrarOsd(); };
   if (el('btn-tela-cheia-topo')) el('btn-tela-cheia-topo').onclick = function () { alternarTelaCheia(tela); mostrarOsd(); };
-  if (el('btn-tela-cheia-app')) el('btn-tela-cheia-app').onclick = function () { alternarTelaCheia(document.documentElement); };
   el('osd-barra').onclick = function (e) {
     if (!isFinite(video.duration) || video.duration <= 0) return;
     var rect = this.getBoundingClientRect();
     var pct = (e.clientX - rect.left) / rect.width;
     video.currentTime = Math.min(1, Math.max(0, pct)) * video.duration;
-    atualizarOsd();
     mostrarOsd();
   };
   tela.addEventListener('mousemove', mostrarOsd);
@@ -616,6 +619,8 @@
     el('aviso').textContent = 'Vídeo salvo neste aparelho!';
     for (var j = 0; j < campos.length; j++) el(campos[j]).value = '';
     desenhar();
+    var salvoBtn = buscarBotaoPorUrl(item.url);
+    if (salvoBtn) salvoBtn.focus();
   };
 
   // Navegação espacial 2D para controle remoto (Cima/Baixo/Esquerda/Direita)
@@ -731,23 +736,36 @@
         moverTempo(30);
         return;
       }
+      var focadoAtual = document.activeElement;
+      var emControles = focadoAtual && focadoAtual.parentNode === el('osd-controles');
+      var emTopo = focadoAtual && focadoAtual.parentNode === el('osd-topo-acoes');
       if (k === 37 || k === 39) {
         e.preventDefault();
-        if (osdVisivel && document.activeElement && document.activeElement.parentNode === el('osd-controles')) {
+        if (osdVisivel && emControles) {
           moverFocoEspacial(k === 37 ? 'left' : 'right', el('osd-controles'));
+        } else if (osdVisivel && emTopo) {
+          moverFocoEspacial(k === 37 ? 'left' : 'right', el('osd-topo-acoes'));
         } else {
           moverTempo(k === 37 ? -10 : 10);
         }
         return;
       }
-      if (k === 38 || k === 40) {
+      if (k === 38) {
+        e.preventDefault();
+        if (osdVisivel && emControles && el('btn-fechar-topo')) {
+          el('btn-fechar-topo').focus();
+        } else {
+          el('btn-play').focus();
+        }
+        return;
+      }
+      if (k === 40) {
         e.preventDefault();
         el('btn-play').focus();
         return;
       }
       if (k === 13) {
-        var focado = document.activeElement;
-        if (focado && focado.tagName === 'BUTTON' && focado.parentNode === el('osd-controles') && osdVisivel) {
+        if (focadoAtual && focadoAtual.tagName === 'BUTTON' && (emControles || emTopo) && osdVisivel) {
           return;
         }
         e.preventDefault();
