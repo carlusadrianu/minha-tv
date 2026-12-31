@@ -1,0 +1,19 @@
+{
+  "name": "Minha TV",
+  "short_name": "Minha TV",
+  "description": "Catálogo pessoal de vídeos otimizado para TV LG webOS",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0e1720",
+  "theme_color": "#14202b",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
