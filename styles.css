@@ -190,14 +190,41 @@ h2 {
 
 .capa-midia .vazia {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  text-align: center;
   width: 100%;
   height: 100%;
-  background: #223548;
+  padding: 16px 12px;
+  background: linear-gradient(160deg, #1b2d3e 0%, #274057 100%);
+  border-bottom: 3px solid rgba(255, 200, 87, 0.35);
+}
+
+.vazia-letra {
   color: var(--accent);
-  font-size: 56px;
+  font-size: 64px;
   font-weight: bold;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+
+.vazia-ano {
+  color: var(--text);
+  font-size: 20px;
+  font-weight: bold;
+  background: rgba(14, 23, 32, 0.65);
+  padding: 3px 12px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.vazia-cat {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.25;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .barra-progresso-capa {
