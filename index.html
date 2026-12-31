@@ -2,10 +2,11 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#14202b">
-  <meta name="description" content="Minha TV — catálogo pessoal de vídeos otimizado para TV LG webOS.">
-  <title>Minha TV</title>
+  <meta name="description" content="Minha TV: catálogo pessoal de filmes e vídeos, com busca e reprodução otimizada para televisores e outros dispositivos.">
+  <meta name="color-scheme" content="dark">
+  <title>Minha TV — catálogo pessoal</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="stylesheet" href="styles.css">
@@ -13,73 +14,95 @@
 <body>
   <header class="topo">
     <div class="marca">
-      <img src="icon.svg" alt="">
+      <img src="icon.svg" alt="" width="52" height="52" decoding="async">
       <h1>Minha TV</h1>
     </div>
-  <div class="barra-busca">
-    <input id="busca" type="search" placeholder="Buscar título..." autocomplete="off">
-    <button id="limpar-busca" type="button">Limpar</button>
-  </div>
+    <div class="barra-busca" role="search">
+      <label class="sr-only" for="busca">Buscar no catálogo</label>
+      <input id="busca" type="search" placeholder="Buscar título, categoria ou sinopse..." autocomplete="off">
+      <button id="limpar-busca" type="button" aria-label="Limpar busca">Limpar</button>
+    </div>
   </header>
 
-  <p id="aviso" role="status" aria-live="polite"></p>
-  <main id="catalogo">
+  <p id="aviso" role="status" aria-live="polite" aria-atomic="true"></p>
+  <main id="catalogo" aria-label="Catálogo de vídeos">
     <p id="carregando">Carregando catálogo...</p>
   </main>
 
   <details id="painel-adicionar">
-    <summary tabindex="0">Adicionar um vídeo neste aparelho</summary>
+    <summary>Adicionar um vídeo neste aparelho</summary>
     <div class="form-grade">
-      <input id="titulo" placeholder="Título">
-      <input id="url" type="url" placeholder="Link direto (.mp4 ou .m3u8)">
-      <input id="capa" type="url" placeholder="Link da capa (opcional)">
-      <input id="categoria" placeholder="Categoria (opcional)">
-      <input id="sinopse" placeholder="Sinopse (opcional)">
-      <input id="legenda" placeholder="Legenda .vtt (opcional)">
+      <div class="campo">
+        <label for="titulo">Título</label>
+        <input id="titulo" name="titulo" autocomplete="off" placeholder="Título do vídeo">
+      </div>
+      <div class="campo">
+        <label for="url">Endereço do vídeo</label>
+        <input id="url" name="url" type="url" inputmode="url" placeholder="https://... (.mp4, .m3u8 ou Google Drive)">
+      </div>
+      <div class="campo">
+        <label for="capa">Endereço da capa (opcional)</label>
+        <input id="capa" name="capa" type="url" inputmode="url" placeholder="https://...">
+      </div>
+      <div class="campo">
+        <label for="categoria">Categoria (opcional)</label>
+        <input id="categoria" name="categoria" placeholder="Ex.: Drama">
+      </div>
+      <div class="campo">
+        <label for="sinopse">Sinopse (opcional)</label>
+        <input id="sinopse" name="sinopse" placeholder="Resumo do vídeo">
+      </div>
+      <div class="campo">
+        <label for="legenda">Endereço da legenda .vtt (opcional)</label>
+        <input id="legenda" name="legenda" type="url" inputmode="url" placeholder="https://...">
+      </div>
     </div>
     <button id="salvar" type="button">Salvar vídeo</button>
   </details>
 
-  <div id="detalhe"><strong id="detalhe-titulo"></strong><span id="detalhe-texto"></span></div>
+  <aside id="detalhe" aria-live="polite" aria-atomic="true" aria-label="Detalhes do vídeo">
+    <strong id="detalhe-titulo"></strong>
+    <span id="detalhe-texto"></span>
+  </aside>
 
-  <div id="tela" role="dialog" aria-label="Reprodutor de vídeo">
+  <section id="tela" role="dialog" aria-modal="true" aria-label="Reprodutor de vídeo" aria-hidden="true" tabindex="-1">
     <video id="video" preload="metadata" playsinline></video>
     <div id="osd-topo">
       <span id="osd-titulo-topo"></span>
       <div id="osd-topo-acoes">
         <button id="btn-tela-cheia-topo" type="button">Tela cheia</button>
-        <button id="btn-fechar-topo" class="btn-fechar-destaque" type="button">✕ Fechar vídeo</button>
+        <button id="btn-fechar-topo" class="btn-fechar-destaque" type="button">Fechar vídeo</button>
       </div>
     </div>
-    <div id="proximo">
+    <div id="proximo" aria-live="polite">
       <p id="proximo-texto"></p>
       <button id="proximo-sim" type="button">Assistir agora</button>
       <button id="proximo-nao" type="button">Voltar ao catálogo</button>
     </div>
-    <div id="status-video">Carregando vídeo...</div>
+    <div id="status-video" role="status" aria-live="polite">Carregando vídeo...</div>
     <div id="osd">
       <div id="osd-titulo"></div>
       <div id="osd-linha-tempo">
         <span id="osd-tempo">0:00</span>
-        <div id="osd-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="osd-barra" role="slider" tabindex="0" aria-label="Posição do vídeo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 por cento">
           <div id="osd-progresso"></div>
         </div>
         <span id="osd-duracao">0:00</span>
       </div>
       <div id="osd-controles">
-        <button id="btn-voltar-30" type="button">-30s</button>
-        <button id="btn-voltar-10" type="button">-10s</button>
+        <button id="btn-voltar-30" type="button">Voltar 30 segundos</button>
+        <button id="btn-voltar-10" type="button">Voltar 10 segundos</button>
         <button id="btn-play" class="primario" type="button">Pausar</button>
-        <button id="btn-avancar-10" type="button">+10s</button>
-        <button id="btn-avancar-30" type="button">+30s</button>
+        <button id="btn-avancar-10" type="button">Avançar 10 segundos</button>
+        <button id="btn-avancar-30" type="button">Avançar 30 segundos</button>
         <button id="btn-reiniciar" type="button">Recomeçar</button>
         <button id="btn-tela-cheia" type="button">Tela cheia</button>
-        <button id="btn-legenda" type="button" style="display:none">Legenda: Ligada</button>
+        <button id="btn-legenda" type="button" hidden>Legenda: Ligada</button>
         <button id="btn-fechar" class="btn-fechar-destaque" type="button">Fechar vídeo</button>
       </div>
     </div>
-  </div>
+  </section>
 
-  <script src="app.js"></script>
+  <script src="app.js" defer></script>
 </body>
 </html>
