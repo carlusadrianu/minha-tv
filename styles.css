@@ -1,0 +1,438 @@
+/* Minha TV — otimizado para TV LG webOS (alto contraste, leitura à distância e baixo custo de GPU) */
+:root {
+  color-scheme: dark;
+  --bg: #0e1720;
+  --surface: #182633;
+  --surface-hover: #24384a;
+  --surface-alt: #2b4256;
+  --text: #f4f7fa;
+  --muted: #b8c9d8;
+  --accent: #ffc857;
+  --accent-text: #0e1720;
+  --danger: #e05d5d;
+  --track: rgba(255, 255, 255, 0.22);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "LG Smart", "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 24px;
+  line-height: 1.35;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  padding: 4.5vh 4.5vw 8vh;
+  min-height: 100vh;
+}
+
+.topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+}
+
+.marca img {
+  width: 52px;
+  height: 52px;
+  margin-right: 16px;
+}
+
+.marca h1 {
+  margin: 0;
+  font-size: 40px;
+  letter-spacing: 0.5px;
+}
+
+.dicas-controle {
+  color: var(--muted);
+  font-size: 18px;
+  background: var(--surface);
+  padding: 10px 18px;
+  border-radius: 8px;
+  margin-top: 8px;
+}
+
+.dicas-controle b {
+  color: var(--accent);
+}
+
+button, input, summary {
+  font: inherit;
+  border: 4px solid transparent;
+  border-radius: 10px;
+  transition: border-color 0.12s ease, background-color 0.12s ease, transform 0.12s ease;
+}
+
+button, summary {
+  cursor: pointer;
+}
+
+button:focus,
+input:focus,
+summary:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+button:focus,
+summary:focus {
+  transform: scale(1.03);
+}
+
+.barra-busca {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+#busca {
+  flex: 1;
+  padding: 16px 20px;
+  background: #ffffff;
+  color: #14202b;
+  font-size: 24px;
+}
+
+#limpar-busca {
+  margin-left: 14px;
+  padding: 16px 24px;
+  background: var(--surface-alt);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+#aviso {
+  min-height: 30px;
+  margin: 8px 0 6px;
+  color: var(--accent);
+  font-size: 21px;
+}
+
+#carregando {
+  color: var(--muted);
+  padding: 20px 0;
+}
+
+h2 {
+  margin: 34px 0 14px;
+  font-size: 30px;
+  color: var(--text);
+  border-left: 6px solid var(--accent);
+  padding-left: 14px;
+}
+
+.fileira {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.item-wrap {
+  width: 268px;
+  margin: 0 22px 24px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.capa {
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  background: var(--surface);
+  color: var(--text);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.capa:hover,
+.capa:focus {
+  background: var(--surface-hover);
+}
+
+.capa-midia {
+  position: relative;
+  width: 100%;
+  height: 210px;
+  background: #24384a;
+  overflow: hidden;
+}
+
+.capa-midia img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.capa-midia .vazia {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: #223548;
+  color: var(--accent);
+  font-size: 56px;
+  font-weight: bold;
+}
+
+.barra-progresso-capa {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 8px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.barra-progresso-capa > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.capa-info {
+  padding: 14px 16px 16px;
+}
+
+.capa-info strong {
+  display: block;
+  font-size: 22px;
+  line-height: 1.25;
+  margin-bottom: 6px;
+}
+
+.capa-info small {
+  display: block;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.capa-meta {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--accent);
+}
+
+.btn-remover {
+  margin-top: 8px;
+  padding: 10px 14px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 17px;
+  border-color: #31495e;
+  text-align: center;
+}
+
+.btn-remover:hover,
+.btn-remover:focus {
+  background: var(--danger);
+  color: #fff;
+}
+
+details#painel-adicionar {
+  margin-top: 40px;
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 12px 20px;
+}
+
+details#painel-adicionar summary {
+  padding: 14px 16px;
+  font-size: 24px;
+  font-weight: bold;
+  color: var(--text);
+  list-style: none;
+}
+
+details#painel-adicionar summary::-webkit-details-marker {
+  display: none;
+}
+
+details#painel-adicionar summary:before {
+  content: "+ ";
+  color: var(--accent);
+}
+
+details#painel-adicionar[open] summary:before {
+  content: "- ";
+}
+
+.form-grade {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.form-grade input {
+  width: 48%;
+  margin: 0 2% 14px 0;
+  padding: 14px 18px;
+  background: #ffffff;
+  color: #14202b;
+  font-size: 21px;
+}
+
+#salvar {
+  padding: 16px 32px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: bold;
+  margin: 4px 0 12px;
+}
+
+#vazio {
+  padding: 28px;
+  background: var(--surface);
+  border-radius: 10px;
+  color: var(--muted);
+}
+
+/* Reprodutor em tela cheia com controles de controle remoto (OSD) */
+#tela {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  z-index: 9999;
+}
+
+#video {
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+
+#status-video {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(14, 23, 32, 0.9);
+  color: var(--accent);
+  padding: 18px 34px;
+  border-radius: 12px;
+  font-size: 26px;
+  border: 2px solid var(--accent);
+}
+
+#osd {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 36px 5vw 4.5vh;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.55) 65%, rgba(0, 0, 0, 0));
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+#tela.osd-oculto #osd {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#osd-titulo {
+  font-size: 32px;
+  font-weight: bold;
+  margin-bottom: 14px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+#osd-linha-tempo {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+#osd-barra {
+  flex: 1;
+  height: 12px;
+  background: var(--track);
+  border-radius: 6px;
+  margin: 0 18px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+#osd-progresso {
+  width: 0%;
+  height: 100%;
+  background: var(--accent);
+}
+
+#osd-tempo, #osd-duracao {
+  font-size: 22px;
+  min-width: 96px;
+  text-align: center;
+}
+
+#osd-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+#osd-controles button {
+  padding: 12px 22px;
+  margin: 0 12px 10px 0;
+  background: rgba(36, 56, 74, 0.92);
+  color: #fff;
+  font-size: 21px;
+}
+
+#osd-controles button.primario {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: bold;
+}
+
+@media (max-width: 980px) {
+  body {
+    font-size: 19px;
+    padding: 20px;
+  }
+  .item-wrap {
+    width: 46%;
+    margin: 0 4% 18px 0;
+  }
+  .form-grade input {
+    width: 100%;
+    margin-right: 0;
+  }
+}
+
+@media (min-width: 2400px) {
+  body {
+    font-size: 32px;
+  }
+  .item-wrap {
+    width: 360px;
+  }
+  .capa-midia {
+    height: 280px;
+  }
+}
