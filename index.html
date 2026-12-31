@@ -16,8 +16,11 @@
       <img src="icon.svg" alt="">
       <h1>Minha TV</h1>
     </div>
-    <div class="dicas-controle">
-      <b>Setas</b> navegar · <b>OK</b> tocar/pausar · <b>Voltar</b> sair · <b>Rewind/FF</b> ±30s
+    <div class="topo-acoes">
+      <button id="btn-tela-cheia-app" class="btn-topo" type="button">Tela cheia</button>
+      <div class="dicas-controle">
+        <b>Setas</b> navegar · <b>OK</b> tocar/pausar · <b>Voltar</b> fechar vídeo
+      </div>
     </div>
   </header>
 
@@ -46,10 +49,17 @@
 
   <div id="tela" role="dialog" aria-label="Reprodutor de vídeo">
     <video id="video" preload="metadata" playsinline></video>
+    <div id="osd-topo">
+      <span id="osd-titulo-topo"></span>
+      <div id="osd-topo-acoes">
+        <button id="btn-tela-cheia-topo" type="button">Tela cheia</button>
+        <button id="btn-fechar-topo" class="btn-fechar-destaque" type="button">✕ Fechar vídeo</button>
+      </div>
+    </div>
     <div id="status-video">Carregando vídeo...</div>
     <div id="osd">
       <div id="osd-titulo"></div>
-      <div class="osd-linha-tempo">
+      <div id="osd-linha-tempo">
         <span id="osd-tempo">0:00</span>
         <div id="osd-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <div id="osd-progresso"></div>
@@ -63,8 +73,9 @@
         <button id="btn-avancar-10" type="button">+10s</button>
         <button id="btn-avancar-30" type="button">+30s</button>
         <button id="btn-reiniciar" type="button">Recomeçar</button>
+        <button id="btn-tela-cheia" type="button">Tela cheia</button>
         <button id="btn-legenda" type="button" style="display:none">Legenda: Ligada</button>
-        <button id="btn-fechar" type="button">Fechar (Voltar)</button>
+        <button id="btn-fechar" class="btn-fechar-destaque" type="button">Fechar vídeo</button>
       </div>
     </div>
   </div>
