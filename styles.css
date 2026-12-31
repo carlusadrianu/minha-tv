@@ -436,3 +436,95 @@ details#painel-adicionar[open] summary:before {
     height: 280px;
   }
 }
+
+/* Ajustes de pôster, tela cheia e botão fixo para fechar o vídeo sem sair do site */
+.topo-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.btn-topo {
+  background: var(--surface-alt);
+  color: var(--text);
+  padding: 10px 20px;
+  font-size: 19px;
+  margin: 8px 14px 0 0;
+}
+
+.btn-topo:hover,
+.btn-topo:focus {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: bold;
+}
+
+.capa-midia {
+  height: 360px;
+}
+
+.capa-midia img {
+  object-position: top center;
+}
+
+#osd-topo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 4vw 36px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.45) 65%, rgba(0, 0, 0, 0));
+  opacity: 1;
+  transition: opacity 0.2s ease;
+  z-index: 2;
+}
+
+#tela.osd-oculto #osd-topo {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#osd-titulo-topo {
+  font-size: 26px;
+  font-weight: bold;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+#osd-topo-acoes {
+  display: flex;
+  align-items: center;
+}
+
+#osd-topo-acoes button {
+  padding: 12px 22px;
+  margin-left: 12px;
+  background: rgba(36, 56, 74, 0.94);
+  color: #fff;
+  font-size: 20px;
+}
+
+.btn-fechar-destaque {
+  background: rgba(190, 58, 58, 0.95) !important;
+  color: #ffffff !important;
+  font-weight: bold;
+}
+
+.btn-fechar-destaque:hover,
+.btn-fechar-destaque:focus {
+  background: #e04848 !important;
+}
+
+@media (max-width: 980px) {
+  .capa-midia {
+    height: 270px;
+  }
+}
+
+@media (min-width: 2400px) {
+  .capa-midia {
+    height: 480px;
+  }
+}
