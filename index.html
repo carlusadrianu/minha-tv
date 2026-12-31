@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha TV</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;padding:5vh 5vw;background:#14202b;color:#f2f5f7;font:22px sans-serif}
+button,input{font:inherit;box-sizing:border-box;border:4px solid transparent;border-radius:6px;padding:12px 16px}
+input{width:100%;margin:6px 0;background:#fff;color:#14202b}
+button{background:#2b4256;color:#fff;cursor:pointer}
+button:focus,input:focus{outline:0;border-color:#ffc857}
+h2{margin:28px 0 8px}
+.fileira{display:flex;flex-wrap:wrap}
+.capa{width:230px;margin:0 14px 14px 0;text-align:left;vertical-align:top}
+.capa img,.capa span.vazia{display:block;width:100%;height:290px;object-fit:cover;background:#3d5a73}
+.capa small{display:block;color:#c5d3de;font-size:17px}
+details{margin-top:32px}
+#tela{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#000}
+video{width:100%;height:100%}
+#aviso{color:#ffc857}
+</style>
+</head>
+<body>
+<h1>Minha TV</h1>
+<input id="busca" placeholder="Buscar título">
+<p id="aviso"></p>
+<div id="catalogo"></div>
+<details>
+  <summary tabindex="0">Adicionar um vídeo neste aparelho</summary>
+  <input id="titulo" placeholder="Título">
+  <input id="url" type="url" placeholder="Link direto (.mp4 ou .m3u8)">
+  <input id="capa" placeholder="Link da capa (opcional)">
+  <input id="categoria" placeholder="Categoria (opcional)">
+  <input id="sinopse" placeholder="Sinopse (opcional)">
+  <input id="legenda" placeholder="Legenda .vtt (opcional)">
+  <button id="salvar">Salvar vídeo</button>
+</details>
+<div id="tela"><video id="video" controls></video></div>
+
+<script>
+// SEUS VÍDEOS: edite aqui no computador. Só "titulo" e "url" são obrigatórios.
+var FIXOS = [
+  // Para legendar, acrescente: legenda: "nome.vtt"
+  { titulo: "Adeus às Armas (1932)", categoria: "Premiados",
+    sinopse: "Romance em meio à Primeira Guerra.",
+    url: "https://archive.org/download/publicmovies212/A_Farewell_to_Arms.mp4" },
+  { titulo: "Irene, a Teimosa (1936)", categoria: "Indicados",
+    sinopse: "Uma socialite contrata um sem-teto como mordomo.",
+    url: "https://archive.org/download/MyManGodfrey1936/MyManGodfrey1936.mp4" },
+  { titulo: "Nasce uma Estrela (1937)", categoria: "Premiados",
+    sinopse: "Uma jovem busca o estrelato em Hollywood.",
+    url: "https://archive.org/download/publicmovies212/A_Star_is_Born.mp4" },
+  { titulo: "Cyrano de Bergerac (1950)", categoria: "Premiados",
+    sinopse: "Um espadachim poeta esconde o seu amor.",
+    url: "https://archive.org/download/publicmovies212/Cyrano_De_Bergerac.mp4" }
+];
+
+function el(id) { return document.getElementById(id); }
+function ler(chave, padrao) {
+  try { return JSON.parse(localStorage.getItem(chave)) || padrao; } catch (e) { return padrao; }
+}
+function gravar(chave, valor) {
+  try { localStorage.setItem(chave, JSON.stringify(valor)); }
+  catch (e) { el('aviso').textContent = 'Este navegador não conseguiu salvar.'; }
+}
+var salvos = ler('links', []), posicoes = ler('posicoes', {});
+var video = el('video'), atual = null;
+
+function criar(tag, texto, classe) {
+  var n = document.createElement(tag);
+  if (texto) n.textContent = texto;
+  if (classe) n.className = classe;
+  return n;
+}
+
+function cartao(item) {
+  var b = criar('button', '', 'capa');
+  if (item.capa) { var img = criar('img'); img.src = item.capa; img.alt = ''; b.appendChild(img); }
+  else b.appendChild(criar('span', '', 'vazia'));
+  b.appendChild(criar('strong', item.titulo));
+  if (item.sinopse) b.appendChild(criar('small', item.sinopse));
+  b.onclick = function () { tocar(item); };
+  return b;
+}
+
+function secao(nome, itens) {
+  if (!itens.length) return;
+  var f = criar('div', '', 'fileira');
+  itens.forEach(function (i) { f.appendChild(cartao(i)); });
+  el('catalogo').appendChild(criar('h2', nome));
+  el('catalogo').appendChild(f);
+}
+
+function desenhar() {
+  var termo = el('busca').value.toLowerCase();
+  var itens = FIXOS.concat(salvos).filter(function (i) {
+    return i.titulo.toLowerCase().indexOf(termo) > -1;
+  });
+  el('catalogo').innerHTML = '';
+  secao('Continuar assistindo', itens.filter(function (i) { return posicoes[i.url]; }));
+  var grupos = {};
+  itens.forEach(function (i) {
+    var c = i.categoria || 'Vídeos';
+    (grupos[c] = grupos[c] || []).push(i);
+  });
+  Object.keys(grupos).sort().forEach(function (c) { secao(c, grupos[c]); });
+  if (!itens.length) el('catalogo').textContent = termo ? 'Nada encontrado.' : 'Nenhum vídeo ainda. Adicione o primeiro abaixo.';
+}
+
+function tocar(item) {
+  atual = item;
+  el('aviso').textContent = '';
+  video.innerHTML = '';
+  if (item.legenda) {
+    var t = criar('track');
+    t.kind = 'subtitles'; t.srclang = 'pt-BR'; t.label = 'Português';
+    t.src = item.legenda; t.default = true;
+    video.appendChild(t);
+  }
+  video.src = item.url;
+  el('tela').style.display = 'block';
+  video.focus();
+  video.play();
+}
+
+function fechar() {
+  var t = video.currentTime;
+  if (t > 30 && t < video.duration - 60) posicoes[atual.url] = t;
+  else if (t >= video.duration - 60) delete posicoes[atual.url];
+  gravar('posicoes', posicoes);
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  el('tela').style.display = 'none';
+  desenhar();
+  var primeiro = document.querySelector('.capa');
+  if (primeiro) primeiro.focus();
+}
+
+video.onloadedmetadata = function () {
+  if (posicoes[atual.url]) video.currentTime = posicoes[atual.url];
+};
+video.onended = fechar;
+video.onerror = function () {
+  if (!video.getAttribute('src')) return;
+  fechar();
+  el('aviso').textContent = 'Não foi possível tocar. Confira se o link é direto e o formato é aceito pela TV.';
+};
+
+el('busca').oninput = desenhar;
+el('salvar').onclick = function () {
+  var item = {};
+  ['titulo', 'url', 'capa', 'categoria', 'sinopse', 'legenda'].forEach(function (c) {
+    item[c] = el(c).value.trim();
+  });
+  if (!/^https?:\/\//i.test(item.url)) {
+    el('aviso').textContent = 'O link precisa começar com http:// ou https://';
+    return;
+  }
+  item.titulo = item.titulo || item.url;
+  salvos.push(item); gravar('links', salvos); desenhar();
+  ['titulo', 'url', 'capa', 'categoria', 'sinopse', 'legenda'].forEach(function (c) { el(c).value = ''; });
+};
+
+// Controle: setas movem o foco, Voltar (461) ou Esc fecha o vídeo.
+document.onkeydown = function (e) {
+  var k = e.keyCode;
+  if (el('tela').style.display === 'block') {
+    if (k === 461 || k === 27) fechar();
+    else if (k === 37) video.currentTime -= 10;
+    else if (k === 39) video.currentTime += 10;
+    else if (k === 13) { if (video.paused) video.play(); else video.pause(); }
+    else return;
+    e.preventDefault();
+    return;
+  }
+  if (k < 37 || k > 40) return;
+  if (document.activeElement.tagName === 'INPUT' && (k === 37 || k === 39)) return;
+  var todos = Array.prototype.filter.call(document.querySelectorAll('button,input,summary'),
+    function (x) { return x.offsetParent !== null; });
+  var i = todos.indexOf(document.activeElement) + (k > 38 ? 1 : -1);
+  if (todos[i]) { e.preventDefault(); todos[i].focus(); }
+};
+
+desenhar();
+el('busca').focus();
+</script>
+</body>
+</html>
